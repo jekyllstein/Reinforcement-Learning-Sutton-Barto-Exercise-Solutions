@@ -1977,6 +1977,25 @@ begin
 		return π
 	end
 
+	function make_ϵ_greedy_policy!(π::Matrix{T}, i_s::Integer, maxq::T, valid_actions::BitMatrix; ϵ = one(T)/10) where {T<:Real}
+		n = size(π, 1)
+		nmax = zero(T)
+		nvalid = zero(T)
+		@inbounds @simd for i_a in 1:n
+			x = T(π[i_a, i_s] ≈ maxq)
+			π[i_a, i_s] = x
+			nmax += x
+			nvalid += valid_actions[i_a, i_s]
+		end
+	
+		f = (one(T) - ϵ) / nmax
+		p_all = ϵ / nvalid
+		@inbounds @simd for i_a in 1:n
+			π[i_a, i_s] = ((π[i_a, i_s]*f) + p_all) * valid_actions[i_a, i_s]
+		end
+		return π
+	end
+
 	#default method if no other arguments are provided, this would assume that the action values are already in π.  for future methods the additional arguments will be used to fill in the Q values either directly from a single Q matrix, derived from a state value function and ptf, or from some combination of multiple Q matrices.  this way this fill_action_values! method can contain how the estimates are being used and the rest of the policy formation is the same.
 	fill_state_action_value!(π::Matrix{T}, i_s::Integer, i_a::Integer) where T<:Real = return nothing
 
@@ -2058,9 +2077,9 @@ end
 # ╔═╡ f42ba03e-318e-495c-ac1e-1cda8f786334
 begin
 	#functions to create a greedy policy from scratch given a state action value function or a state value function with a transition distribution and γ
-	function make_ϵ_greedy_policy(q_est::Matrix{T}, args::Vararg{Any, M}; ϵ::T = one(T)/10) where {T<:Real, M}
+	function make_ϵ_greedy_policy(q_est::Matrix{T}, args::Vararg{Any, M}; ϵ::T = one(T)/10, kwargs...) where {T<:Real, M}
 		π = zeros(T, size(q_est)...)
-		make_ϵ_greedy_policy!(π, q_est, args...; ϵ = ϵ)
+		make_ϵ_greedy_policy!(π, q_est, args...; ϵ, kwargs...)
 	end
 
 	function make_ϵ_greedy_policy(v_est::Vector{T}, ptf::TabularTransitionDistribution, γ::T, args::Vararg{Any, M}; ϵ::T = one(T)/10) where {T<:Real, M}
