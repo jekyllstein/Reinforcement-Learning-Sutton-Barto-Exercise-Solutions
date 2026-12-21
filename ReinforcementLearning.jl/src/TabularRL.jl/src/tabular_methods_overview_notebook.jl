@@ -3196,6 +3196,7 @@ md"""
 fill_state_action_value!(π::Matrix{T}, i_s::Integer, i_a::Integer, Q1::Matrix{T}, Q2::Matrix{T}) where T<:Real = π[i_a, i_s] = (Q1[i_a, i_s] + Q2[i_a, i_s]) / 2
 
 # ╔═╡ 3d6f3002-13d4-4c00-b5f8-e16da43be54b
+begin
 function td0_double_expected_update!(q1::Matrix{T}, q2::Matrix{T}, π::Matrix{T}, γ::T, α::T, r::T, i_s::Integer, i_a::Integer, i_s′::Integer) where T<:Real
 	v′ = zero(T)
 	@inbounds @simd for i_a′ in 1:size(π, 1)
@@ -3204,10 +3205,17 @@ function td0_double_expected_update!(q1::Matrix{T}, q2::Matrix{T}, π::Matrix{T}
 	q′ = r + γ*v′ - q1[i_a, i_s]
 	q1[i_a, i_s] += α * q′
 end
+function td0_double_expected_update!(q1::Matrix{T}, q2::Matrix{T}, π::Vector{Int}, γ::T, α::T, r::T, i_s::Integer, i_a::Integer, i_s′::Integer) where T<:Real
+	i_a′ = π[i_s]
+	v′ = q2[i_a′, i_s′]
+	q′ = r + γ*v′ - q1[i_a, i_s]
+	q1[i_a, i_s] += α * q′
+end
+end
 
 # ╔═╡ 946940fe-9435-43fa-a054-ac25e55b7d94
 #expected update when target and behavior policies are distinct, the behavior policy is used to generate the next action while the value upate uses the policy distribution for the target policy
-function double_expected_sarsa_value_update!(q1::Matrix{T}, q2::Matrix{T}, π_target1::Matrix{T}, π_target2::Matrix{T}, π_behavior::Matrix{T}, mdp::TabularMDP{T}, γ::T, α::T, i_s::Integer, i_a::Integer) where T<:Real
+function double_expected_sarsa_value_update!(q1::Matrix{T}, q2::Matrix{T}, π_target1, π_target2, π_behavior::Matrix{T}, mdp::TabularMDP{T}, γ::T, α::T, i_s::Integer, i_a::Integer) where T<:Real
 	(r, i_s′, i_a′) = sarsa_step(mdp.ptf, π_behavior, i_s, i_a)
 	args = if rand() < 0.5
 		(q1, q2, π_target1)
