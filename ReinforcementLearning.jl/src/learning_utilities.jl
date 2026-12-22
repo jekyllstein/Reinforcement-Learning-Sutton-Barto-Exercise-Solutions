@@ -1958,7 +1958,7 @@ function setup_all_training(mdp::StateMDP{T}, feature_vector, update_feature_vec
 
 	function value_train_rate_decay(max_steps::Integer, hidden_layers::Vector{Int}, reslayers::Integer, args...; new_params::Bool = false, use_dp::Bool = false, kwargs...)
 		parameters = get_params(hidden_layers, reslayers, use_dp; new_params)
-		value_train_rate_decay!(parameters, mdp, feature_vector, update_feature_vector!, max_steps, hidden_layers, reslayers, args...; use_dp, kwargs...)
+		value_train_rate_decay!(parameters, mdp, feature_vector, update_feature_vector!, max_steps, hidden_layers, reslayers, args...; use_dp, min_reward, kwargs...)
 	end
 
 	function value_train_ϵ_decay(max_steps::Integer, args...; new_params::Bool = false, use_dp::Bool = false, kwargs...)
