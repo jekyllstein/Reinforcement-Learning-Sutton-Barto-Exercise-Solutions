@@ -1757,9 +1757,9 @@ begin
 		baseline = baseline_rewards[2 - use_steps] #if use_steps is false then use episode rewards which is the second value
 		f!(params, baseline_reward, baseline_output, α, args...; kwargs...) = train_exhaustive!(params, baseline_reward, baseline_output, train!, mdp, feature_vector, update_feature_vector!, args...; min_reward, α, kwargs...)
 		if use_dp
-			train_decay!(parameters, baseline, output, f!, α_init, decay_rate, max_steps, hidden_layers, args...; use_steps, kwargs...)
+			train_decay!(parameters, baseline, output, f!, α_init, α_decay_rate, max_steps, hidden_layers, args...; use_steps, kwargs...)
 		else
-			train_decay!(parameters, baseline, output, f!, α_init, decay_rate, max_steps, hidden_layers, num_actions, args...; use_steps, kwargs...)
+			train_decay!(parameters, baseline, output, f!, α_init, α_decay_rate, max_steps, hidden_layers, num_actions, args...; use_steps, kwargs...)
 		end
 	end
 
