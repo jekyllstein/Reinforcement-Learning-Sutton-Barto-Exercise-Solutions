@@ -1236,7 +1236,6 @@ begin
 		
 		for i in eachindex(feature_vectors)
 			entropy = calculate_row_entropy(π_dists, i)
-			group_index = feature_vectors[i].group_index
 			x = feature_vectors[i]
 			for i_a in 1:cols
 				p = π_dists[i, i_a]
