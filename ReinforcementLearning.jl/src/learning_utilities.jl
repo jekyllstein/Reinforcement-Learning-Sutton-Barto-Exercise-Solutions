@@ -1713,7 +1713,7 @@ begin
 		π = extract_value_policy(mdp, output, ϵ)
 		baseline_rewards = evaluate_policy_performance(mdp, π, max_steps; min_reward) #get_baseline_performance(π, args...)
 		baseline = baseline_rewards[2 - use_steps] #if use_steps is false then use episode rewards which is the second value
-		train_exhaustive!(parameters, baseline, output, train!, mdp, feature_vector, update_feature_vector!, max_steps, args...; min_reward, use_steps, kwargs...)
+		train_exhaustive!(parameters, baseline, output, train!, mdp, feature_vector, update_feature_vector!, max_steps, args...; min_reward, use_steps, ϵ, kwargs...)
 	end
 
 	function value_train_exhaustive!(parameters::FCANNParams{T}, mdp::StateMDP{T}, feature_vector, update_feature_vector!::Function, max_steps::Integer, hidden_layers::Vector{Int}, reslayers::Integer, args...; min_reward::T, use_steps::Bool, use_dp::Bool = false, ϵ::T = one(T)/10, kwargs...) where T<:Real
@@ -1729,9 +1729,9 @@ begin
 		baseline = baseline_rewards[2 - use_steps] #if use_steps is false then use episode rewards which is the second value
 
 		if use_dp
-			train_exhaustive!(parameters, baseline, output, train!, mdp, feature_vector, update_feature_vector!, max_steps, hidden_layers, args...; min_reward, use_steps, kwargs...)
+			train_exhaustive!(parameters, baseline, output, train!, mdp, feature_vector, update_feature_vector!, max_steps, hidden_layers, args...; min_reward, use_steps, ϵ, kwargs...)
 		else
-			train_exhaustive!(parameters, baseline, output, train!, mdp, feature_vector, update_feature_vector!, max_steps, hidden_layers, num_actions, args...; min_reward, use_steps, kwargs...)
+			train_exhaustive!(parameters, baseline, output, train!, mdp, feature_vector, update_feature_vector!, max_steps, hidden_layers, num_actions, args...; min_reward, use_steps, ϵ, kwargs...)
 		end
 	end
 
@@ -1740,8 +1740,8 @@ begin
 		π = extract_value_policy(mdp, output, ϵ)
 		baseline_rewards = evaluate_policy_performance(mdp, π, max_steps; min_reward)  #would like to use args... here to dispatch on the proper thing
 		baseline = baseline_rewards[2 - use_steps] #if use_steps is false then use episode rewards which is the second value
-		f!(params, baseline_reward, baseline_output, α, args...; kwargs...) = train_exhaustive!(params, baseline_reward, baseline_output, train!, mdp, feature_vector, update_feature_vector!, args...; min_reward, α, kwargs...)
-		train_decay!(parameters, baseline, output, f!, α_init, α_decay_rate, max_steps, args...; use_steps, kwargs...)
+		f!(params, baseline_reward, baseline_output, α, args...; kwargs2...) = train_exhaustive!(params, baseline_reward, baseline_output, train!, mdp, feature_vector, update_feature_vector!, args...;  α, kwargs2...)
+		train_decay!(parameters, baseline, output, f!, α_init, α_decay_rate, max_steps, args...; use_steps, min_reward, ϵ, kwargs...)
 	end
 
 	function value_train_rate_decay!(parameters::FCANNParams{T}, mdp::StateMDP{T}, feature_vector, update_feature_vector!::Function, max_steps::Integer, hidden_layers::Vector{Int}, reslayers::Integer, args...; use_steps::Bool, min_reward::T, α_init::T = one(T)/10, α_decay_rate = one(T)/2, use_dp::Bool = false, ϵ::T = one(T)/10, kwargs...) where T<:Real
@@ -1755,11 +1755,11 @@ begin
 		π = extract_value_policy(mdp, output, ϵ)
 		baseline_rewards = evaluate_policy_performance(mdp, π, max_steps; min_reward)  #would like to use args... here to dispatch on the proper thing
 		baseline = baseline_rewards[2 - use_steps] #if use_steps is false then use episode rewards which is the second value
-		f!(params, baseline_reward, baseline_output, α, args...; kwargs...) = train_exhaustive!(params, baseline_reward, baseline_output, train!, mdp, feature_vector, update_feature_vector!, args...; min_reward, α, kwargs...)
+		f!(params, baseline_reward, baseline_output, α, args...; kwargs2...) = train_exhaustive!(params, baseline_reward, baseline_output, train!, mdp, feature_vector, update_feature_vector!, args...; α, kwargs2...)
 		if use_dp
-			train_decay!(parameters, baseline, output, f!, α_init, α_decay_rate, max_steps, hidden_layers, args...; use_steps, kwargs...)
+			train_decay!(parameters, baseline, output, f!, α_init, α_decay_rate, max_steps, hidden_layers, args...; use_steps, min_reward, ϵ, kwargs...)
 		else
-			train_decay!(parameters, baseline, output, f!, α_init, α_decay_rate, max_steps, hidden_layers, num_actions, args...; use_steps, kwargs...)
+			train_decay!(parameters, baseline, output, f!, α_init, α_decay_rate, max_steps, hidden_layers, num_actions, args...; use_steps, min_reward, ϵ, kwargs...)
 		end
 	end
 
@@ -1770,17 +1770,17 @@ begin
 		baseline = baseline_rewards[2 - use_steps] #if use_steps is false then use episode rewards which is the second value
 
 		#define exhaustive training with a learning rate
-		function f1!(params, baseline_reward, baseline_output, α, args...; kwargs...) 
+		function f1!(params, baseline_reward, baseline_output, α, args...; kwargs2...) 
 			show_inner_messages && @info "Beginning exhaustive linear training with α = $α"
-			output = train_exhaustive!(params, baseline_reward, baseline_output, train!, mdp, feature_vector, update_feature_vector!, args...; min_reward, α, kwargs...)
+			output = train_exhaustive!(params, baseline_reward, baseline_output, train!, mdp, feature_vector, update_feature_vector!, args...; min_reward, α, kwargs2...)
 			show_inner_messages && @info "Completed exhaustive linear training with α = $α and performance of $(output.performance)"
 			return output
 		end
 		
 		#perform learning rate decay on exhaustive training
-		function f2!(params, baseline_reward, baseline_output, ϵ, args...; kwargs...) 
+		function f2!(params, baseline_reward, baseline_output, ϵ, args...; kwargs2...) 
 			show_outer_messages && @info "Beginning learning rate decay training with ϵ = $ϵ"
-			output = train_decay!(params, baseline_reward, baseline_output, f1!, α_init, α_decay_rate, args...; ϵ, kwargs...)
+			output = train_decay!(params, baseline_reward, baseline_output, f1!, α_init, α_decay_rate, args...; ϵ, kwargs2...)
 			show_outer_messages && @info "Completed learning rate decay training with ϵ = $ϵ and performance of $(output.performance)"
 			return output
 		end
@@ -1802,17 +1802,17 @@ begin
 		baseline = baseline_rewards[2 - use_steps] #if use_steps is false then use episode rewards which is the second value
 
 		#define exhaustive training with a learning rate
-		function f1!(params, baseline_reward, baseline_output, α, args...; kwargs...) 
+		function f1!(params, baseline_reward, baseline_output, α, args...; kwargs2...) 
 			show_inner_messages && @info "Beginning exhaustive linear training with α = $α"
-			output = train_exhaustive!(params, baseline_reward, baseline_output, train!, mdp, feature_vector, update_feature_vector!, args...; min_reward, α, kwargs...)
+			output = train_exhaustive!(params, baseline_reward, baseline_output, train!, mdp, feature_vector, update_feature_vector!, args...; min_reward, α, kwargs2...)
 			show_inner_messages && @info "Completed exhaustive linear training with α = $α and performance of $(output.performance)"
 			return output
 		end
 		
 		#perform learning rate decay on exhaustive training
-		function f2!(params, baseline_reward, baseline_output, ϵ, args...; kwargs...) 
+		function f2!(params, baseline_reward, baseline_output, ϵ, args...; kwargs2...) 
 			show_outer_messages && @info "Beginning learning rate decay training with ϵ = $ϵ"
-			output = train_decay!(params, baseline_reward, baseline_output, f1!, α_init, α_decay_rate, args...; ϵ, kwargs...)
+			output = train_decay!(params, baseline_reward, baseline_output, f1!, α_init, α_decay_rate, args...; ϵ, kwargs2...)
 			show_outer_messages && @info "Completed learning rate decay training with ϵ = $ϵ and performance of $(output.performance)"
 			return output
 		end
