@@ -700,13 +700,24 @@ runepisode(gridworld_mdp)
 
 # ╔═╡ a63ab34a-44b5-4b14-bad1-16a4139a8143
 begin
-	function Base.copy(params::Tuple{P1, P2}) where {T<:Real, P1 <: Union{LinearParams{T, 2}, FCANNParams{T}}, P2 <: Union{LinearParams{T, 1}, FCANNParams{T}}}
+	function Base.copy(params::Tuple{P1, P2}) where {T<:Real, P1 <: LinearParams{T, 2}, P2 <: LinearParams{T, 1}}
 		(copy(params[1]), copy(params[2]))
 	end
 
-	function Base.copy!(dst::Tuple{P1, P2}, src::Tuple{P1, P2}) where {T<:Real, P1 <: Union{LinearParams{T, 2}, FCANNParams{T}}, P2 <: Union{LinearParams{T, 1}, FCANNParams{T}}}
+	function Base.copy(params::NTuple{N, FCANNParams{T}}) where {T<:Real, N}
+		ntuple(i -> copy(params[i]), N)
+	end
+
+	function Base.copy!(dst::Tuple{P1, P2}, src::Tuple{P1, P2}) where {T<:Real, P1 <: LinearParams{T, 2}, P2 <: LinearParams{T, 1}}
 		copy!(dst[1], src[1])
 		copy!(dst[2], src[2])
+		return dst
+	end
+
+	function Base.copy!(dst::NTuple{N, P}, src::Tuple{N, P}) where {T<:Real, N, P <: FCANNParams{T}}
+		for i in 1:N
+			copy!(dst[i], src[i])
+		end
 		return dst
 	end
 end
