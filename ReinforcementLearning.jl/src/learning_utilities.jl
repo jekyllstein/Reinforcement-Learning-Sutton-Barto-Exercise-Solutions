@@ -714,7 +714,7 @@ begin
 		return dst
 	end
 
-	function Base.copy!(dst::NTuple{N, P}, src::Tuple{N, P}) where {T<:Real, N, P <: FCANNParams{T}}
+	function Base.copy!(dst::NTuple{N, P}, src::NTuple{N, P}) where {T<:Real, N, P <: FCANNParams{T}}
 		for i in 1:N
 			copy!(dst[i], src[i])
 		end
